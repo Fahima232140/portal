@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ZKP Service – Proof & Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6fb;
+      color: #111827;
+    }
+    header {
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    header nav a {
+      color: #e5e7eb;
+      margin-left: 16px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    header nav a:hover {
+      text-decoration: underline;
+    }
+    main {
+      padding: 16px 24px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr;
+      gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+    label {
+      font-size: 13px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+      display: block;
+    }
+    select, input[type="password"], textarea {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      box-sizing: border-box;
+      font-size: 13px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      background: #2563eb;
+      color: #ffffff;
+    }
+    button.secondary {
+      background: #4b5563;
+    }
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+    code {
+      background: #f3f4f6;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .status {
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .status.ok {
+      color: #16a34a;
+    }
+    .status.bad {
+      color: #dc2626;
+    }
+    .status.info {
+      color: #2563eb;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .scroll {
+      max-height: 320px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Zero-Knowledge Proof Service</h1>
+  <nav>
+    <a href="login.html">Admin</a>
+    <a href="zkp.html">ZKP Service</a>
+    <a href="doctor.html">Doctor Portal</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Proof Generation (Simulated ZKP)</h2>
+    <p class="hint">
+      This section simulates the patient/identity side. We choose a pseudonym and local secret to generate a proof.
+      In a real system this would be a zk-SNARK proof instead of a simple hash.
+    </p>
+
+    <label for="pseudonym-select">Select Patient Pseudonym</label>
+    <select id="pseudonym-select">
+      <!-- filled by JS -->
+    </select>
+
+    <label for="secret-input">Local Secret (only known to patient/device)</label>
+    <input type="password" id="secret-input" placeholder="secret1, secret2, ..., secret15 for demo" />
+
+    <button id="btn-generate">Generate Proof</button>
+
+    <label for="proof-output">Generated Proof (hash-based simulation)</label>
+    <textarea id="proof-output" readonly></textarea>
+    <div class="hint">
+      Proof = SHA-256(<code>PSEUDONYM:secret</code>). This matches the commitment stored on the blockchain
+      when the correct secret is used.
+    </div>
+
+    <div id="gen-status" class="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>Verify Proof via Blockchain</h2>
+    <p class="hint">
+      This section represents the verification step on the hospital’s permissioned blockchain.
+      We send the pseudonym and proof to the backend, which compares it with the on-chain commitment and writes a block.
+    </p>
+
+    <button id="btn-verify" disabled>Verify Proof via Blockchain</button>
+
+    <div id="verify-status" class="status"></div>
+
+    <div class="scroll">
+      <h3>Available Pseudonyms & Commitments</h3>
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Pseudonym</th>
+          <th>Commitment</th>
+        </tr>
+        </thead>
+        <tbody id="zkp-patients-body">
+        <!-- filled by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const API_BASE = "http://localhost:3000";
+
+  async function sha256(message) {
+    const enc = new TextEncoder();
+    const data = enc.encode(message);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function loadZkpPatients() {
+    const tbody = document.getElementById("zkp-patients-body");
+    const select = document.getElementById("pseudonym-select");
+    const genStatus = document.getElementById("gen-status");
+    try {
+      const res = await fetch(`${API_BASE}/api/zkp/patients`);
+      if (!res.ok) throw new Error("Failed to fetch ZKP patients");
+      const data = await res.json();
+      tbody.innerHTML = "";
+      select.innerHTML = "";
+      data.forEach((p, idx) => {
+        // table
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${p.pseudonym}</td>
+          <td><code>${p.commitment}</code></td>
+        `;
+        tbody.appendChild(tr);
+        // dropdown
+        const opt = document.createElement("option");
+        opt.value = p.pseudonym;
+        opt.textContent = p.pseudonym;
+        select.appendChild(opt);
+      });
+      genStatus.textContent = `Loaded ${data.length} pseudonymous identities from backend.`;
+      genStatus.className = "status ok";
+    } catch (err) {
+      console.error(err);
+      genStatus.textContent = "Error loading pseudonyms from backend.";
+      genStatus.className = "status bad";
+    }
+  }
+
+  async function handleGenerateProof() {
+    const pseudonym = document.getElementById("pseudonym-select").value;
+    const secret = document.getElementById("secret-input").value.trim();
+    const proofEl = document.getElementById("proof-output");
+    const genStatus = document.getElementById("gen-status");
+    const btnVerify = document.getElementById("btn-verify");
+
+    genStatus.textContent = "";
+    proofEl.value = "";
+    btnVerify.disabled = true;
+
+    if (!secret) {
+      genStatus.textContent = "Please enter a secret to generate a proof.";
+      genStatus.className = "status bad";
+      return;
+    }
+
+    const proof = await sha256(`${pseudonym}:${secret}`);
+    proofEl.value = proof;
+    genStatus.textContent = "Proof generated locally. You can now send it for blockchain verification.";
+    genStatus.className = "status ok";
+    btnVerify.disabled = false;
+  }
+
+  async function handleVerifyProof() {
+    const pseudonym = document.getElementById("pseudonym-select").value;
+    const proof = document.getElementById("proof-output").value.trim();
+    const verifyStatus = document.getElementById("verify-status");
+    const btnVerify = document.getElementById("btn-verify");
+
+    if (!proof) {
+      verifyStatus.textContent = "No proof available. Generate proof first.";
+      verifyStatus.className = "status bad";
+      return;
+    }
+
+    btnVerify.disabled = true;
+    verifyStatus.textContent = "Sending proof to backend & blockchain for verification...";
+    verifyStatus.className = "status info";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/zkp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pseudonym, proof })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Verification failed");
+      }
+      if (data.status === "VERIFIED") {
+        verifyStatus.textContent =
+          `Proof VERIFIED on blockchain. Tx ID: ${data.tx_id}, Time: ${data.timestamp}`;
+        verifyStatus.className = "status ok";
+      } else {
+        verifyStatus.textContent =
+          `Proof REJECTED. Result stored on blockchain. Tx ID: ${data.tx_id}, Time: ${data.timestamp}`;
+        verifyStatus.className = "status bad";
+      }
+    } catch (err) {
+      console.error(err);
+      verifyStatus.textContent = "Error during blockchain verification.";
+      verifyStatus.className = "status bad";
+    } finally {
+      btnVerify.disabled = false;
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadZkpPatients();
+    document.getElementById("btn-generate").addEventListener("click", handleGenerateProof);
+    document.getElementById("btn-verify").addEventListener("click", handleVerifyProof);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Admin – Patient Registry</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6fb;
+      color: #111827;
+    }
+    header {
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    header nav a {
+      color: #e5e7eb;
+      margin-left: 16px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    header nav a:hover {
+      text-decoration: underline;
+    }
+    main {
+      padding: 16px 24px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .pill.onchain {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .pill.pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+    code {
+      background: #f3f4f6;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .status {
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .status.ok {
+      color: #16a34a;
+    }
+    .status.bad {
+      color: #dc2626;
+    }
+    .scroll {
+      max-height: 480px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Hospital Admin – Patient Registry</h1>
+  <nav>
+    <a href="admin.html">Admin</a>
+    <a href="zkp.html">ZKP Service</a>
+    <a href="doctor.html">Doctor Portal</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Registered Patients (Real Hospital Records)</h2>
+    <p class="hint">
+      This page represents the hospital’s internal system. It stores real patient details,
+      but only the <strong>pseudonym</strong> and <strong>commitment</strong> are exposed to the ZKP layer and blockchain.
+    </p>
+    <div id="admin-status" class="status"></div>
+    <div class="scroll">
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Full Name</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>National ID</th>
+          <th>MRN</th>
+          <th>Pseudonym</th>
+          <th>Commitment (hash)</th>
+          <th>On-chain</th>
+        </tr>
+        </thead>
+        <tbody id="patients-body">
+        <!-- Filled by JS -->
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">
+      In our prototype, each patient’s pseudonym and commitment are written to a simple blockchain (see ledger in Doctor Portal).
+      In a real deployment, this could be a permissioned blockchain like Hyperledger Fabric or Quorum.
+    </p>
+  </section>
+</main>
+
+<script>
+  const API_BASE = "http://localhost:3000";
+
+  async function fetchPatients() {
+    const statusEl = document.getElementById("admin-status");
+    statusEl.textContent = "Loading patients from backend...";
+    statusEl.className = "status";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/patients`);
+      if (!res.ok) throw new Error("Failed to fetch patients");
+      const patients = await res.json();
+      renderPatients(patients);
+      statusEl.textContent = `Loaded ${patients.length} patients from hospital database.`;
+      statusEl.className = "status ok";
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = "Error loading patients from backend.";
+      statusEl.className = "status bad";
+    }
+  }
+
+  function renderPatients(patients) {
+    const tbody = document.getElementById("patients-body");
+    tbody.innerHTML = "";
+    patients.forEach((p, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${p.full_name}</td>
+        <td>${p.age}</td>
+        <td>${p.gender}</td>
+        <td>${p.national_id}</td>
+        <td>${p.mrn}</td>
+        <td>${p.pseudonym}</td>
+        <td><code>${p.commitment}</code></td>
+        <td><span class="pill onchain">Registered</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", fetchPatients);
+</script>
+</body>
+</html>

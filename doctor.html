@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Doctor Portal – Anonymized Cases & Blockchain Ledger</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6fb;
+      color: #111827;
+    }
+    header {
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    header nav a {
+      color: #e5e7eb;
+      margin-left: 16px;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    header nav a:hover {
+      text-decoration: underline;
+    }
+    main {
+      padding: 16px 24px;
+      display: grid;
+      grid-template-columns: 1.2fr 1.3fr;
+      gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .scroll {
+      max-height: 320px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+    button {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      background: #2563eb;
+      color: #ffffff;
+    }
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .pill.viewed {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .pill.verified {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .pill.rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .status {
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .status.ok {
+      color: #16a34a;
+    }
+    .status.bad {
+      color: #dc2626;
+    }
+    .status.info {
+      color: #2563eb;
+    }
+    .detail-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+    .detail-box h3 {
+      margin-top: 0;
+      font-size: 14px;
+    }
+    code {
+      background: #f3f4f6;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Doctor Portal – Anonymized Telehealth Access</h1>
+  <nav>
+    <a href="login.html">Admin</a>
+    <a href="zkp.html">ZKP Service</a>
+    <a href="doctor.html">Doctor Portal</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Anonymous Patient Cases</h2>
+    <p class="hint">
+      This view shows pseudonymous patient cases. The doctor can access clinical data without seeing real identity.
+      Every access is written as a block to the hospital’s permissioned blockchain.
+    </p>
+
+    <label for="doctor-id">Doctor ID (for logging)</label>
+    <input type="text" id="doctor-id" value="DOC-001" style="padding:6px;border-radius:6px;border:1px solid #d1d5db;font-size:12px;width:40%;">
+
+    <div id="cases-status" class="status"></div>
+
+    <div class="scroll">
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Case ID</th>
+          <th>Pseudonym</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>Diagnosis</th>
+          <th>Action</th>
+        </tr>
+        </thead>
+        <tbody id="cases-body">
+        <!-- filled by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <div id="case-detail" class="detail-box" style="display:none;">
+      <h3>Anonymized Record Detail</h3>
+      <div id="case-detail-content"></div>
+      <div class="hint" id="case-detail-chain"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Blockchain Access Ledger</h2>
+    <p class="hint">
+      This table represents the hospital’s private blockchain ledger. It logs patient registration,
+      ZKP verifications, and doctor accesses without storing real patient identities.
+    </p>
+
+    <div id="ledger-status" class="status"></div>
+
+    <div class="scroll">
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Action</th>
+          <th>Pseudonym</th>
+          <th>Doctor</th>
+          <th>Status</th>
+          <th>Tx Hash</th>
+          <th>Timestamp</th>
+        </tr>
+        </thead>
+        <tbody id="ledger-body">
+        <!-- filled by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const API_BASE = "http://localhost:3000";
+
+  async function loadCases() {
+    const statusEl = document.getElementById("cases-status");
+    statusEl.textContent = "Loading anonymized cases...";
+    statusEl.className = "status info";
+    try {
+      const res = await fetch(`${API_BASE}/api/doctor/cases`);
+      if (!res.ok) throw new Error("Failed to fetch cases");
+      const cases = await res.json();
+      renderCases(cases);
+      statusEl.textContent = `Loaded ${cases.length} anonymized cases.`;
+      statusEl.className = "status ok";
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = "Error loading cases from backend.";
+      statusEl.className = "status bad";
+    }
+  }
+
+  function renderCases(cases) {
+    const tbody = document.getElementById("cases-body");
+    tbody.innerHTML = "";
+    cases.forEach((c, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${c.case_id}</td>
+        <td>${c.pseudonym}</td>
+        <td>${c.age}</td>
+        <td>${c.gender}</td>
+        <td>${c.diagnosis}</td>
+        <td><button data-id="${c.case_id}">View Anonymized Record</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => viewCase(btn.getAttribute("data-id")));
+    });
+  }
+
+  async function viewCase(caseId) {
+    const doctorId = document.getElementById("doctor-id").value.trim() || "DOC-001";
+    const detailBox = document.getElementById("case-detail");
+    const detailContent = document.getElementById("case-detail-content");
+    const chainInfo = document.getElementById("case-detail-chain");
+
+    detailBox.style.display = "none";
+    detailContent.textContent = "";
+    chainInfo.textContent = "";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/doctor/cases/${caseId}?doctor_id=${encodeURIComponent(doctorId)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to fetch case");
+      }
+
+      const c = data.case;
+      detailContent.innerHTML = `
+        <p><strong>Case ID:</strong> ${c.case_id}</p>
+        <p><strong>Pseudonym:</strong> ${c.pseudonym}</p>
+        <p><strong>Age:</strong> ${c.age}</p>
+        <p><strong>Gender:</strong> ${c.gender}</p>
+        <p><strong>Diagnosis:</strong> ${c.diagnosis}</p>
+        <p class="hint">Note: No real name, national ID, or contact information is shown here. The doctor only sees anonymized clinical data.</p>
+      `;
+
+      chainInfo.innerHTML = `
+        Access event written to blockchain – 
+        <strong>Tx Hash:</strong> <code>${data.blockchain.tx_id}</code>, 
+        <strong>Timestamp:</strong> ${data.blockchain.timestamp}.
+      `;
+
+      detailBox.style.display = "block";
+
+      // reload ledger to show new VIEW_RECORD block
+      loadLedger();
+    } catch (err) {
+      console.error(err);
+      alert("Error fetching case or writing to blockchain.");
+    }
+  }
+
+  async function loadLedger() {
+    const statusEl = document.getElementById("ledger-status");
+    statusEl.textContent = "Loading blockchain ledger...";
+    statusEl.className = "status info";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/blockchain/ledger`);
+      if (!res.ok) throw new Error("Failed to fetch ledger");
+      const blocks = await res.json();
+      renderLedger(blocks);
+      statusEl.textContent = `Loaded ${blocks.length} blockchain events (REGISTER_PATIENT, VERIFY_PROOF, VIEW_RECORD).`;
+      statusEl.className = "status ok";
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = "Error loading blockchain ledger.";
+      statusEl.className = "status bad";
+    }
+  }
+
+  function renderLedger(blocks) {
+    const tbody = document.getElementById("ledger-body");
+    tbody.innerHTML = "";
+    blocks.forEach((b, idx) => {
+      const d = b.data;
+      const action = d.action || "-";
+      const pseudonym = d.pseudonym || "-";
+      const doctor = d.doctor_id || "-";
+      let status = d.status || "-";
+      let pillClass = "";
+      if (status === "VIEWED") pillClass = "viewed";
+      else if (status === "VERIFIED") pillClass = "verified";
+      else if (status === "REJECTED") pillClass = "rejected";
+
+      const statusHtml = status !== "-" ? `<span class="pill ${pillClass}">${status}</span>` : "-";
+
+      const txHashShort = b.hash.length > 16 ? b.hash.slice(0, 10) + "..." : b.hash;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${blocks.length - idx}</td>
+        <td>${action}</td>
+        <td>${pseudonym}</td>
+        <td>${doctor}</td>
+        <td>${statusHtml}</td>
+        <td><code>${txHashShort}</code></td>
+        <td>${b.timestamp}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadCases();
+    loadLedger();
+  });
+</script>
+</body>
+</html>
